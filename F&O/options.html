@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Options Volatility Scanner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="top-nav">
+      <a class="nav-link" href="index.html">F&amp;O Scanner</a>
+      <a class="nav-link active" href="options.html">Options Volatility Scanner</a>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Options Flow + Volatility</p>
+        <h1>IV, PCR, Gamma And Flow Scanner</h1>
+        <p class="hero-copy">
+          Scan F&amp;O names for stochastic RSI, Bollinger breakout pressure, Ichimoku trend structure,
+          volume profile alignment, IV versus HV, PCR bias, and options-flow style sentiment.
+        </p>
+        <p class="hero-copy">
+          Use this page to shortlist short-volatility, mean-reversion, iron condor, bullish debit,
+          and breakout continuation setups.
+        </p>
+      </div>
+      <div class="hero-panel">
+        <div class="stat">
+          <span id="ovSelectedCount">0</span>
+          <small>Qualified setups</small>
+        </div>
+        <div class="stat">
+          <span id="ovShortVolCount">0</span>
+          <small>Short-vol candidates</small>
+        </div>
+        <div class="stat">
+          <span id="ovBreakoutCount">0</span>
+          <small>Breakout / long-gamma</small>
+        </div>
+        <div class="stat">
+          <span id="ovNeutralCount">0</span>
+          <small>Iron condor / mean reversion</small>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel controls-panel">
+        <div class="panel-heading">
+          <h2>Options Filters</h2>
+          <button id="ovResetButton" class="ghost-button" type="button">Reset Defaults</button>
+        </div>
+
+        <div class="controls-grid">
+          <label>
+            <span>Min Total OI</span>
+            <input id="ovOiThreshold" type="number" step="1000" value="100000">
+          </label>
+          <label>
+            <span>Min Avg Opt Volume</span>
+            <input id="ovVolumeThreshold" type="number" step="1000" value="25000">
+          </label>
+          <label>
+            <span>High IV %</span>
+            <input id="ovHighIvThreshold" type="number" step="1" value="50">
+          </label>
+          <label>
+            <span>Low IV %</span>
+            <input id="ovLowIvThreshold" type="number" step="1" value="20">
+          </label>
+          <label>
+            <span>PCR High</span>
+            <input id="ovHighPcrThreshold" type="number" step="0.1" value="1">
+          </label>
+          <label>
+            <span>PCR Low</span>
+            <input id="ovLowPcrThreshold" type="number" step="0.1" value="0.7">
+          </label>
+          <label>
+            <span>Gamma Spike %</span>
+            <input id="ovGammaSpikeThreshold" type="number" step="1" value="20">
+          </label>
+          <label>
+            <span>Flow Bias Ratio</span>
+            <input id="ovFlowRatioThreshold" type="number" step="0.1" value="1.4">
+          </label>
+        </div>
+
+        <div class="prompt-box">
+          <div class="panel-heading">
+            <h2>Strategy Output</h2>
+            <button id="ovCopyPromptButton" class="ghost-button" type="button">Copy Prompt</button>
+          </div>
+          <textarea id="ovExecutionPrompt" readonly></textarea>
+        </div>
+      </section>
+
+      <section class="panel summary-panel">
+        <div class="panel-heading">
+          <h2>Top Opportunities</h2>
+          <span class="hint">Technical + volatility + options-flow stack</span>
+        </div>
+        <div id="ovCards" class="trade-cards"></div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-heading">
+          <h2>Options Scanner Matrix</h2>
+          <span class="hint">IV/HV, PCR, gamma, and flow-driven shortlist</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Tech</th>
+                <th>IV/HV</th>
+                <th>PCR</th>
+                <th>Flow</th>
+                <th>Gamma</th>
+                <th>Setup</th>
+              </tr>
+            </thead>
+            <tbody id="ovTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="options-app.js"></script>
+</body>
+</html>

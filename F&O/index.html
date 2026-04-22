@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NSE F&amp;O Scanner Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="top-nav">
+      <a class="nav-link active" href="index.html">F&amp;O Scanner</a>
+      <a class="nav-link" href="options.html">Options Volatility Scanner</a>
+    </nav>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Scanner + Strategy Builder</p>
+        <h1>NSE F&amp;O Institutional Flow Workbench</h1>
+        <p class="hero-copy">
+          Blend long buildup, squeeze detection, and relative strength into one daily execution dashboard.
+          The app ranks stocks, confirms entry conditions, and generates a full trade plan with ATR stops,
+          pivot targets, and trail management.
+        </p>
+        <p class="hero-copy">
+          Universe scope: all F&amp;O-eligible stocks loaded into the dataset, not just Nifty 50 names.
+        </p>
+      </div>
+      <div class="hero-panel">
+        <div class="stat">
+          <span id="selectedCount">0</span>
+          <small>High-probability trades</small>
+        </div>
+        <div class="stat">
+          <span id="actionableCount">0</span>
+          <small>Actionable now</small>
+        </div>
+        <div class="stat">
+          <span id="watchlistCount">0</span>
+          <small>Watchlist candidates</small>
+        </div>
+        <div class="stat">
+          <span id="universeCount">0</span>
+          <small>F&amp;O universe loaded</small>
+        </div>
+        <div class="stat">
+          <span id="liveCount">0</span>
+          <small>Spike alerts queued</small>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel controls-panel">
+        <div class="panel-heading">
+          <h2>Scanner Controls</h2>
+          <button id="resetButton" class="ghost-button" type="button">Reset Defaults</button>
+        </div>
+
+        <div class="controls-grid">
+          <label>
+            <span>Price Change %</span>
+            <input id="priceChangeThreshold" type="number" step="0.1" value="2">
+          </label>
+          <label>
+            <span>OI Change %</span>
+            <input id="oiThreshold" type="number" step="0.1" value="5">
+          </label>
+          <label>
+            <span>Volume Multiple</span>
+            <input id="volumeThreshold" type="number" step="0.1" value="1.5">
+          </label>
+          <label>
+            <span>Beta Threshold</span>
+            <input id="betaThreshold" type="number" step="0.1" value="1.2">
+          </label>
+          <label>
+            <span>Breakout Zone %</span>
+            <input id="breakoutZoneThreshold" type="number" step="0.1" value="1">
+          </label>
+          <label>
+            <span>Bid:Ask Minimum</span>
+            <input id="bidAskThreshold" type="number" step="0.1" value="2">
+          </label>
+          <label>
+            <span>Spike Price %</span>
+            <input id="spikePriceThreshold" type="number" step="0.1" value="0.9">
+          </label>
+          <label>
+            <span>Spike Volume x</span>
+            <input id="spikeVolumeThreshold" type="number" step="0.1" value="2.2">
+          </label>
+          <label>
+            <span>Spike OI %</span>
+            <input id="spikeOiThreshold" type="number" step="0.1" value="1.8">
+          </label>
+          <label>
+            <span>Refresh Seconds</span>
+            <input id="refreshSeconds" type="number" step="1" min="1" value="5">
+          </label>
+        </div>
+
+        <div class="subpanel">
+          <div class="panel-heading">
+            <h2>Multi-Timeframe Scan</h2>
+            <span class="hint" id="activeTimeframesLabel">3m, 15m, 1h, 1d</span>
+          </div>
+          <div class="timeframe-grid">
+            <label class="timeframe-pill">
+              <input type="checkbox" data-timeframe="3m" checked>
+              <span>3m</span>
+            </label>
+            <label class="timeframe-pill">
+              <input type="checkbox" data-timeframe="15m" checked>
+              <span>15m</span>
+            </label>
+            <label class="timeframe-pill">
+              <input type="checkbox" data-timeframe="1h" checked>
+              <span>1h</span>
+            </label>
+            <label class="timeframe-pill">
+              <input type="checkbox" data-timeframe="1d" checked>
+              <span>1d</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <div class="panel-heading">
+            <h2>Live Data Adapter</h2>
+            <span class="hint" id="adapterStatus">Connecting...</span>
+          </div>
+          <div class="controls-grid">
+            <label>
+              <span>Provider</span>
+              <select id="providerSelect">
+                <option value="mock-live">Mock Live Feed</option>
+                <option value="manual-webhook">Manual Webhook Adapter</option>
+              </select>
+            </label>
+            <label>
+              <span>Last Update</span>
+              <input id="lastUpdatedLabel" type="text" value="Static snapshot" readonly>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="connectButton" class="ghost-button" type="button">Connect</button>
+            <button id="startLiveButton" class="ghost-button" type="button">Start Live Scan</button>
+            <button id="stopLiveButton" class="ghost-button" type="button">Stop Live Scan</button>
+          </div>
+        </div>
+
+        <div class="prompt-box">
+          <div class="panel-heading">
+            <h2>Execution Prompt</h2>
+            <button id="copyPromptButton" class="ghost-button" type="button">Copy Prompt</button>
+          </div>
+          <textarea id="executionPrompt" readonly></textarea>
+        </div>
+      </section>
+
+      <section class="panel summary-panel">
+        <div class="panel-heading">
+          <h2>Top 5 Trade Ideas</h2>
+          <span class="hint">Need 2 of 3 scanners to qualify</span>
+        </div>
+        <div id="tradeCards" class="trade-cards"></div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-heading">
+          <h2>Scanner Matrix</h2>
+          <span class="hint">Sample NSE F&amp;O-eligible dataset included for offline use</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Long Buildup</th>
+                <th>Squeeze</th>
+                <th>Relative Strength</th>
+                <th>Matched</th>
+                <th>TF Align</th>
+                <th>Order Depth</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="scannerTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel checklist-panel">
+        <div class="panel-heading">
+          <h2>Quick Checklist</h2>
+          <span class="hint">Daily execution sequence</span>
+        </div>
+        <div class="checklist-grid">
+          <div class="checklist-item">
+            <strong>Selection</strong>
+            <span>Price up + OI up</span>
+          </div>
+          <div class="checklist-item">
+            <strong>Strength</strong>
+            <span>Above weekly VWAP</span>
+          </div>
+          <div class="checklist-item">
+            <strong>Setup</strong>
+            <span>Above or retesting VAH</span>
+          </div>
+          <div class="checklist-item">
+            <strong>Confirmation</strong>
+            <span>Bid:Ask at least 2:1</span>
+          </div>
+          <div class="checklist-item">
+            <strong>Entry</strong>
+            <span>Retest holds or POC bounce</span>
+          </div>
+          <div class="checklist-item">
+            <strong>SL</strong>
+            <span>Entry minus 1.5 ATR</span>
+          </div>
+          <div class="checklist-item">
+            <strong>Target</strong>
+            <span>R1 / R2 pivot exits</span>
+          </div>
+          <div class="checklist-item">
+            <strong>Exit</strong>
+            <span>9 EMA trail after R1</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-heading">
+          <h2>Real-Time Spike Feed</h2>
+          <span class="hint">Sudden price, volume, and OI impulses</span>
+        </div>
+        <div id="spikeFeed" class="spike-feed"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
