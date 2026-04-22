@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntraFlow Pro - Advanced Technical Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0e1a 0%, #1a1f2e 100%);
+            color: #e4e9f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: rgba(15, 20, 32, 0.8);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00ff88, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status {
+            display: flex;
+            gap: 30px;
+        }
+
+        .status-item {
+            text-align: right;
+        }
+
+        .status-label {
+            font-size: 11px;
+            color: #8b95a8;
+            text-transform: uppercase;
+        }
+
+        .status-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        .live-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 320px 1fr 380px;
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(15, 20, 32, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            color: #8b95a8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        /* Watchlist */
+        .watchlist {
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .stock-item {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .stock-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .stock-item.active {
+            background: rgba(0, 212, 255, 0.15);
+            border-left: 3px solid #00d4ff;
+        }
+
+        .stock-symbol {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .stock-name {
+            font-size: 11px;
+            color: #8b95a8;
+            margin-bottom: 8px;
+        }
+
+        .stock-price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stock-price {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .stock-change {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .positive {
+            color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .negative {
+            color: #ff3366;
+            background: rgba(255, 51, 102, 0.1);
+        }
+
+        /* Chart */
+        .chart-container {
+            height: 450px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .timeframe-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: #e4e9f0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .btn.active {
+            background: #00d4ff;
+            color: #0a0e1a;
+            border-color: #00d4ff;
+        }
+
+        /* Indicators */
+        .indicators {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .indicator {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .indicator-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .indicator-label {
+            font-size: 11px;
+            color: #8b95a8;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .indicator-signal {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .indicator-value {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .indicator-detail {
+            font-size: 11px;
+            color: #8b95a8;
+            line-height: 1.4;
+        }
+
+        .bullish { 
+            color: #00ff88; 
+            background: rgba(0, 255, 136, 0.15); 
+        }
+        
+        .bearish { 
+            color: #ff3366; 
+            background: rgba(255, 51, 102, 0.15); 
+        }
+        
+        .neutral { 
+            color: #ffd600; 
+            background: rgba(255, 214, 0, 0.15); 
+        }
+
+        /* Ichimoku Cloud Visual */
+        .ichimoku-visual {
+            height: 80px;
+            background: linear-gradient(180deg, rgba(0, 255, 136, 0.1) 0%, rgba(255, 51, 102, 0.1) 100%);
+            border-radius: 6px;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cloud-price-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: #00d4ff;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* Recommendations */
+        .recommendations {
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .rec-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s;
+        }
+
+        .rec-item:hover {
+            border-color: #00ff88;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 255, 136, 0.2);
+        }
+
+        .rec-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .rec-symbol {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .rec-action {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .buy {
+            background: #00ff88;
+            color: #0a0e1a;
+        }
+
+        .sell {
+            background: #ff3366;
+            color: #fff;
+        }
+
+        .hold {
+            background: #ffd600;
+            color: #0a0e1a;
+        }
+
+        .rec-strategy {
+            font-size: 11px;
+            color: #00d4ff;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .rec-reason {
+            font-size: 13px;
+            color: #e4e9f0;
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        .rec-signals {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+        }
+
+        .rec-signal-item {
+            text-align: center;
+            font-size: 10px;
+        }
+
+        .rec-signal-label {
+            color: #8b95a8;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .rec-signal-value {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .rec-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .rec-metric {
+            color: #8b95a8;
+        }
+
+        .rec-metric strong {
+            color: #e4e9f0;
+        }
+
+        .confidence-container {
+            margin-top: 12px;
+        }
+
+        .confidence-label {
+            font-size: 11px;
+            color: #8b95a8;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .confidence-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00d4ff);
+            transition: width 0.5s;
+            border-radius: 3px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 212, 255, 0.5);
+        }
+
+        @media (max-width: 1400px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">⚡ IntraFlow Pro</div>
+            <div class="status">
+                <div class="status-item">
+                    <div class="status-label">Market Status</div>
+                    <div class="status-value">
+                        <span class="live-indicator"></span>LIVE
+                    </div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Time</div>
+                    <div class="status-value" id="currentTime">--:--:--</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Nifty 50</div>
+                    <div class="status-value" id="niftyPrice">21,543.50</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard">
+            <!-- Watchlist -->
+            <div class="card watchlist">
+                <div class="card-title">📊 Watchlist</div>
+                <div id="watchlistContainer">Loading...</div>
+            </div>
+
+            <!-- Chart & Indicators -->
+            <div>
+                <div class="card">
+                    <div class="card-title">📈 Price Chart with Bollinger Bands & Ichimoku</div>
+                    <div class="timeframe-buttons">
+                        <button class="btn active">1 Min</button>
+                        <button class="btn">5 Min</button>
+                        <button class="btn">15 Min</button>
+                        <button class="btn">1 Hour</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🎯 Advanced Technical Indicators</div>
+                    <div class="indicators" id="indicators">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="card recommendations">
+                <div class="card-title">💡 Multi-Indicator Recommendations</div>
+                <div id="recommendationsContainer">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Stock data
+        const stocks = [
+            { symbol: 'RELIANCE', name: 'Reliance Industries', price: 2450 },
+            { symbol: 'TCS', name: 'Tata Consultancy', price: 3650 },
+            { symbol: 'HDFCBANK', name: 'HDFC Bank', price: 1580 },
+            { symbol: 'INFY', name: 'Infosys', price: 1420 },
+            { symbol: 'ICICIBANK', name: 'ICICI Bank', price: 985 },
+            { symbol: 'HINDUNILVR', name: 'Hindustan Unilever', price: 2380 },
+            { symbol: 'BHARTIARTL', name: 'Bharti Airtel', price: 1150 },
+            { symbol: 'ITC', name: 'ITC Limited', price: 425 },
+            { symbol: 'SBIN', name: 'State Bank of India', price: 625 },
+            { symbol: 'BAJFINANCE', name: 'Bajaj Finance', price: 6850 }
+        ];
+
+        let selectedStock = 'RELIANCE';
+        let selectedTimeframe = '1min';
+        let chart = null;
+        let stockPrices = {};
+
+        // Initialize prices with multiple timeframes
+        stocks.forEach(stock => {
+            stockPrices[stock.symbol] = {
+                current: stock.price,
+                change: 0,
+                history: {
+                    '1min': generateHistory(stock.price, 100, 60000),      // 1 minute intervals
+                    '5min': generateHistory(stock.price, 100, 300000),     // 5 minute intervals
+                    '15min': generateHistory(stock.price, 100, 900000),    // 15 minute intervals
+                    '1hour': generateHistory(stock.price, 100, 3600000)    // 1 hour intervals
+                }
+            };
+        });
+
+        // Generate price history
+        function generateHistory(basePrice, points = 100, interval = 60000) {
+            const history = [];
+            let price = basePrice;
+            const now = Date.now();
+            
+            // Adjust volatility based on timeframe (longer timeframes = more price movement)
+            const volatilityMultiplier = interval / 60000;
+            
+            for (let i = points; i >= 0; i--) {
+                price += (Math.random() - 0.5) * basePrice * 0.01 * volatilityMultiplier;
+                history.push({
+                    time: now - i * interval,
+                    price: price
+                });
+            }
+            return history;
+        }
+
+        // Calculate Bollinger Bands
+        function calculateBollingerBands(prices, period = 20, stdDev = 2) {
+            if (prices.length < period) return null;
+            
+            const sma = calculateSMA(prices, period);
+            const slice = prices.slice(-period);
+            
+            // Calculate standard deviation
+            const squaredDiffs = slice.map(p => Math.pow(p - sma, 2));
+            const variance = squaredDiffs.reduce((a, b) => a + b, 0) / period;
+            const std = Math.sqrt(variance);
+            
+            return {
+                middle: sma,
+                upper: sma + (std * stdDev),
+                lower: sma - (std * stdDev),
+                std: std
+            };
+        }
+
+        // Calculate Ichimoku Cloud
+        function calculateIchimoku(prices) {
+            if (prices.length < 52) return null;
+            
+            // Tenkan-sen (Conversion Line): (9-period high + 9-period low)/2
+            const tenkan = (Math.max(...prices.slice(-9)) + Math.min(...prices.slice(-9))) / 2;
+            
+            // Kijun-sen (Base Line): (26-period high + 26-period low)/2
+            const kijun = (Math.max(...prices.slice(-26)) + Math.min(...prices.slice(-26))) / 2;
+            
+            // Senkou Span A (Leading Span A): (Tenkan + Kijun)/2
+            const senkouA = (tenkan + kijun) / 2;
+            
+            // Senkou Span B (Leading Span B): (52-period high + 52-period low)/2
+            const senkouB = (Math.max(...prices.slice(-52)) + Math.min(...prices.slice(-52))) / 2;
+            
+            // Chikou Span (Lagging Span): Current closing price plotted 26 periods back
+            const chikou = prices[prices.length - 26];
+            
+            return {
+                tenkan,
+                kijun,
+                senkouA,
+                senkouB,
+                chikou,
+                cloudTop: Math.max(senkouA, senkouB),
+                cloudBottom: Math.min(senkouA, senkouB)
+            };
+        }
+
+        // Calculate RSI
+        function calculateRSI(prices, period = 14) {
+            if (prices.length < period + 1) return 50;
+            
+            let gains = 0, losses = 0;
+            
+            for (let i = prices.length - period; i < prices.length; i++) {
+                const change = prices[i] - prices[i - 1];
+                if (change > 0) gains += change;
+                else losses -= change;
+            }
+            
+            const avgGain = gains / period;
+            const avgLoss = losses / period;
+            
+            if (avgLoss === 0) return 100;
+            const rs = avgGain / avgLoss;
+            
+            return 100 - (100 / (1 + rs));
+        }
+
+        // Calculate SMA
+        function calculateSMA(prices, period) {
+            if (prices.length < period) return prices[prices.length - 1];
+            const slice = prices.slice(-period);
+            return slice.reduce((a, b) => a + b) / period;
+        }
+
+        // Generate comprehensive recommendation
+        function generateRecommendation(symbol) {
+            const data = stockPrices[symbol].history[selectedTimeframe];
+            const prices = data.map(d => d.price);
+            const currentPrice = prices[prices.length - 1];
+            
+            // Calculate all indicators
+            const rsi = calculateRSI(prices);
+            const bb = calculateBollingerBands(prices);
+            const ichimoku = calculateIchimoku(prices);
+            const sma20 = calculateSMA(prices, 20);
+            const sma50 = calculateSMA(prices, 50);
+            
+            let signals = {
+                rsi: 0,      // -1 to 1
+                bb: 0,       // -1 to 1
+                ichimoku: 0  // -1 to 1
+            };
+            
+            let reasons = [];
+            
+            // RSI Analysis
+            if (rsi < 30) {
+                signals.rsi = 1;
+                reasons.push(`Oversold (RSI: ${rsi.toFixed(1)})`);
+            } else if (rsi > 70) {
+                signals.rsi = -1;
+                reasons.push(`Overbought (RSI: ${rsi.toFixed(1)})`);
+            } else if (rsi > 50 && rsi < 60) {
+                signals.rsi = 0.5;
+                reasons.push('RSI bullish zone');
+            } else if (rsi < 50 && rsi > 40) {
+                signals.rsi = -0.5;
+                reasons.push('RSI bearish zone');
+            }
+            
+            // Bollinger Bands Analysis
+            if (bb) {
+                const bbWidth = ((bb.upper - bb.lower) / bb.middle) * 100;
+                
+                if (currentPrice <= bb.lower) {
+                    signals.bb = 1;
+                    reasons.push('Price at lower BB (potential bounce)');
+                } else if (currentPrice >= bb.upper) {
+                    signals.bb = -1;
+                    reasons.push('Price at upper BB (potential reversal)');
+                } else if (currentPrice > bb.middle && currentPrice < bb.upper) {
+                    signals.bb = 0.5;
+                    reasons.push('Price above BB middle (bullish)');
+                } else if (currentPrice < bb.middle && currentPrice > bb.lower) {
+                    signals.bb = -0.5;
+                    reasons.push('Price below BB middle (bearish)');
+                }
+                
+                if (bbWidth < 5) {
+                    reasons.push('BB squeeze (breakout imminent)');
+                }
+            }
+            
+            // Ichimoku Cloud Analysis
+            if (ichimoku) {
+                // Price vs Cloud
+                if (currentPrice > ichimoku.cloudTop) {
+                    signals.ichimoku = 1;
+                    reasons.push('Price above Ichimoku cloud (strong bullish)');
+                } else if (currentPrice < ichimoku.cloudBottom) {
+                    signals.ichimoku = -1;
+                    reasons.push('Price below Ichimoku cloud (strong bearish)');
+                } else {
+                    signals.ichimoku = 0;
+                    reasons.push('Price inside cloud (consolidation)');
+                }
+                
+                // Tenkan/Kijun Cross
+                if (ichimoku.tenkan > ichimoku.kijun) {
+                    signals.ichimoku += 0.3;
+                    reasons.push('Tenkan-Kijun bullish cross');
+                } else if (ichimoku.tenkan < ichimoku.kijun) {
+                    signals.ichimoku -= 0.3;
+                    reasons.push('Tenkan-Kijun bearish cross');
+                }
+            }
+            
+            // Calculate total signal strength
+            const totalSignal = (signals.rsi + signals.bb + signals.ichimoku) / 3;
+            const confidence = Math.min(Math.abs(totalSignal) * 100, 95);
+            
+            let action = 'HOLD';
+            if (totalSignal > 0.3) action = 'BUY';
+            else if (totalSignal < -0.3) action = 'SELL';
+            
+            // Strategy determination
+            let strategy = 'Multi-Indicator Confluence';
+            if (Math.abs(signals.ichimoku) > 0.7) strategy = 'Ichimoku Cloud Strategy';
+            else if (Math.abs(signals.bb) > 0.7) strategy = 'Bollinger Bands Mean Reversion';
+            else if (Math.abs(signals.rsi) > 0.7) strategy = 'RSI Momentum Strategy';
+            
+            return {
+                symbol,
+                action,
+                strategy,
+                confidence: confidence.toFixed(0),
+                reasons: reasons.slice(0, 2).join('. '),
+                signals: {
+                    rsi: rsi.toFixed(1),
+                    rsiSignal: signals.rsi > 0 ? 'Bullish' : signals.rsi < 0 ? 'Bearish' : 'Neutral',
+                    bb: bb ? ((currentPrice - bb.lower) / (bb.upper - bb.lower) * 100).toFixed(0) + '%' : 'N/A',
+                    bbSignal: signals.bb > 0 ? 'Bullish' : signals.bb < 0 ? 'Bearish' : 'Neutral',
+                    ichimoku: ichimoku ? (currentPrice > ichimoku.cloudTop ? 'Above' : currentPrice < ichimoku.cloudBottom ? 'Below' : 'Inside') : 'N/A',
+                    ichimokuSignal: signals.ichimoku > 0 ? 'Bullish' : signals.ichimoku < 0 ? 'Bearish' : 'Neutral'
+                },
+                entry: currentPrice.toFixed(2),
+                target: action === 'BUY' ? (currentPrice * 1.025).toFixed(2) : 
+                        action === 'SELL' ? (currentPrice * 0.975).toFixed(2) : currentPrice.toFixed(2),
+                stopLoss: action === 'BUY' ? (currentPrice * 0.985).toFixed(2) : 
+                          action === 'SELL' ? (currentPrice * 1.015).toFixed(2) : currentPrice.toFixed(2)
+            };
+        }
+
+        // Update time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('en-IN');
+        }
+
+        // Render watchlist
+        function renderWatchlist() {
+            const container = document.getElementById('watchlistContainer');
+            
+            container.innerHTML = stocks.map(stock => {
+                const data = stockPrices[stock.symbol];
+                const changePercent = (data.change / stock.price * 100).toFixed(2);
+                const isPositive = data.change >= 0;
+                
+                return `
+                    <div class="stock-item ${stock.symbol === selectedStock ? 'active' : ''}" 
+                         onclick="selectStock('${stock.symbol}')">
+                        <div class="stock-symbol">${stock.symbol}</div>
+                        <div class="stock-name">${stock.name}</div>
+                        <div class="stock-price-row">
+                            <div class="stock-price">₹${data.current.toFixed(2)}</div>
+                            <div class="stock-change ${isPositive ? 'positive' : 'negative'}">
+                                ${isPositive ? '▲' : '▼'} ${Math.abs(changePercent)}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Select stock
+        function selectStock(symbol) {
+            selectedStock = symbol;
+            renderWatchlist();
+            updateChart();
+            updateIndicators();
+        }
+
+        // Initialize chart with Bollinger Bands and Ichimoku
+        function initChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Price',
+                            data: [],
+                            borderColor: '#00d4ff',
+                            backgroundColor: 'rgba(0, 212, 255, 0.05)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.3,
+                            pointRadius: 0,
+                            order: 1
+                        },
+                        {
+                            label: 'BB Upper',
+                            data: [],
+                            borderColor: 'rgba(255, 51, 102, 0.5)',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            fill: false,
+                            pointRadius: 0,
+                            order: 2
+                        },
+                        {
+                            label: 'BB Middle',
+                            data: [],
+                            borderColor: 'rgba(139, 149, 168, 0.5)',
+                            borderWidth: 1,
+                            fill: false,
+                            pointRadius: 0,
+                            order: 3
+                        },
+                        {
+                            label: 'BB Lower',
+                            data: [],
+                            borderColor: 'rgba(0, 255, 136, 0.5)',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            fill: '+1',
+                            backgroundColor: 'rgba(0, 255, 136, 0.05)',
+                            pointRadius: 0,
+                            order: 4
+                        },
+                        {
+                            label: 'Ichimoku Cloud Top',
+                            data: [],
+                            borderColor: 'rgba(0, 255, 136, 0.3)',
+                            borderWidth: 1,
+                            fill: false,
+                            pointRadius: 0,
+                            order: 5
+                        },
+                        {
+                            label: 'Ichimoku Cloud Bottom',
+                            data: [],
+                            borderColor: 'rgba(255, 51, 102, 0.3)',
+                            borderWidth: 1,
+                            fill: '-1',
+                            backgroundColor: 'rgba(139, 149, 168, 0.1)',
+                            pointRadius: 0,
+                            order: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#8b95a8',
+                                font: { size: 10 },
+                                boxWidth: 15,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f1420',
+                            titleColor: '#e4e9f0',
+                            bodyColor: '#8b95a8',
+                            borderColor: '#00d4ff',
+                            borderWidth: 1,
+                            padding: 12
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { 
+                                color: '#8b95a8',
+                                maxTicksLimit: 8
+                            }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { 
+                                color: '#8b95a8',
+                                callback: function(value) {
+                                    return '₹' + value.toFixed(0);
+                                }
+                            },
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update chart
+        function updateChart() {
+            const data = stockPrices[selectedStock];
+            const historyData = data.history[selectedTimeframe];
+            const prices = historyData.map(h => h.price);
+            
+            // Format labels based on timeframe
+            const labels = historyData.map(h => {
+                const date = new Date(h.time);
+                if (selectedTimeframe === '1min') {
+                    return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                } else if (selectedTimeframe === '5min' || selectedTimeframe === '15min') {
+                    return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                } else {
+                    return date.toLocaleString('en-IN', { 
+                        month: 'short', 
+                        day: 'numeric', 
+                        hour: '2-digit' 
+                    });
+                }
+            });
+            
+            // Calculate Bollinger Bands for each point
+            const bbData = { upper: [], middle: [], lower: [] };
+            const ichimokuData = { top: [], bottom: [] };
+            
+            for (let i = 20; i < prices.length; i++) {
+                const slice = prices.slice(0, i + 1);
+                const bb = calculateBollingerBands(slice);
+                const ichimoku = calculateIchimoku(slice);
+                
+                bbData.upper.push(bb ? bb.upper : null);
+                bbData.middle.push(bb ? bb.middle : null);
+                bbData.lower.push(bb ? bb.lower : null);
+                
+                ichimokuData.top.push(ichimoku ? ichimoku.cloudTop : null);
+                ichimokuData.bottom.push(ichimoku ? ichimoku.cloudBottom : null);
+            }
+            
+            // Pad the beginning with nulls
+            for (let i = 0; i < 20; i++) {
+                bbData.upper.unshift(null);
+                bbData.middle.unshift(null);
+                bbData.lower.unshift(null);
+                ichimokuData.top.unshift(null);
+                ichimokuData.bottom.unshift(null);
+            }
+            
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = prices;
+            chart.data.datasets[1].data = bbData.upper;
+            chart.data.datasets[2].data = bbData.middle;
+            chart.data.datasets[3].data = bbData.lower;
+            chart.data.datasets[4].data = ichimokuData.top;
+            chart.data.datasets[5].data = ichimokuData.bottom;
+            
+            chart.update('none');
+        }
+
+        // Update indicators
+        function updateIndicators() {
+            const data = stockPrices[selectedStock].history[selectedTimeframe];
+            const prices = data.map(d => d.price);
+            const currentPrice = prices[prices.length - 1];
+            
+            const rsi = calculateRSI(prices);
+            const bb = calculateBollingerBands(prices);
+            const ichimoku = calculateIchimoku(prices);
+            
+            let html = '';
+            
+            // RSI Indicator
+            const rsiSignal = rsi > 70 ? 'bearish' : rsi < 30 ? 'bullish' : 'neutral';
+            const rsiStatus = rsi > 70 ? 'Overbought' : rsi < 30 ? 'Oversold' : 'Normal';
+            
+            html += `
+                <div class="indicator">
+                    <div class="indicator-header">
+                        <div class="indicator-label">RSI (14)</div>
+                        <div class="indicator-signal ${rsiSignal}">${rsiStatus}</div>
+                    </div>
+                    <div class="indicator-value">${rsi.toFixed(1)}</div>
+                    <div class="indicator-detail">
+                        ${rsi < 30 ? 'Strong buy signal - oversold' : 
+                          rsi > 70 ? 'Strong sell signal - overbought' : 
+                          rsi > 50 ? 'Bullish momentum' : 'Bearish momentum'}
+                    </div>
+                </div>
+            `;
+            
+            // Bollinger Bands Indicator
+            if (bb) {
+                const bbPosition = ((currentPrice - bb.lower) / (bb.upper - bb.lower)) * 100;
+                const bbSignal = bbPosition < 20 ? 'bullish' : bbPosition > 80 ? 'bearish' : 'neutral';
+                const bbStatus = bbPosition < 20 ? 'Lower Band' : bbPosition > 80 ? 'Upper Band' : 'Mid Range';
+                
+                html += `
+                    <div class="indicator">
+                        <div class="indicator-header">
+                            <div class="indicator-label">Bollinger Bands</div>
+                            <div class="indicator-signal ${bbSignal}">${bbStatus}</div>
+                        </div>
+                        <div class="indicator-value">${bbPosition.toFixed(0)}%</div>
+                        <div class="indicator-detail">
+                            Upper: ₹${bb.upper.toFixed(0)} | Lower: ₹${bb.lower.toFixed(0)}<br>
+                            ${bbPosition < 20 ? 'Price near lower band - potential bounce' :
+                              bbPosition > 80 ? 'Price near upper band - potential reversal' :
+                              'Price in normal range'}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Ichimoku Cloud Indicator
+            if (ichimoku) {
+                const cloudSignal = currentPrice > ichimoku.cloudTop ? 'bullish' : 
+                                   currentPrice < ichimoku.cloudBottom ? 'bearish' : 'neutral';
+                const cloudStatus = currentPrice > ichimoku.cloudTop ? 'Above Cloud' : 
+                                   currentPrice < ichimoku.cloudBottom ? 'Below Cloud' : 'In Cloud';
+                
+                html += `
+                    <div class="indicator">
+                        <div class="indicator-header">
+                            <div class="indicator-label">Ichimoku Cloud</div>
+                            <div class="indicator-signal ${cloudSignal}">${cloudStatus}</div>
+                        </div>
+                        <div class="indicator-value">${cloudStatus}</div>
+                        <div class="indicator-detail">
+                            Tenkan: ₹${ichimoku.tenkan.toFixed(0)} | Kijun: ₹${ichimoku.kijun.toFixed(0)}<br>
+                            ${currentPrice > ichimoku.cloudTop ? 'Strong bullish trend' :
+                              currentPrice < ichimoku.cloudBottom ? 'Strong bearish trend' :
+                              'Consolidation - awaiting breakout'}
+                        </div>
+                        <div class="ichimoku-visual">
+                            <div class="cloud-price-line" style="top: ${
+                                currentPrice > ichimoku.cloudTop ? '20%' :
+                                currentPrice < ichimoku.cloudBottom ? '80%' : '50%'
+                            }"></div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Trend Indicator
+            const sma20 = calculateSMA(prices, 20);
+            const sma50 = calculateSMA(prices, 50);
+            const trendSignal = sma20 > sma50 ? 'bullish' : 'bearish';
+            
+            html += `
+                <div class="indicator">
+                    <div class="indicator-header">
+                        <div class="indicator-label">Trend (SMA)</div>
+                        <div class="indicator-signal ${trendSignal}">${sma20 > sma50 ? 'Uptrend' : 'Downtrend'}</div>
+                    </div>
+                    <div class="indicator-value">${sma20 > sma50 ? '📈' : '📉'}</div>
+                    <div class="indicator-detail">
+                        SMA 20: ₹${sma20.toFixed(0)} | SMA 50: ₹${sma50.toFixed(0)}<br>
+                        ${sma20 > sma50 ? 'Golden cross - bullish' : 'Death cross - bearish'}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('indicators').innerHTML = html;
+        }
+
+        // Render recommendations
+        function renderRecommendations() {
+            const recs = stocks.slice(0, 6).map(stock => 
+                generateRecommendation(stock.symbol)
+            );
+            
+            // Sort by confidence
+            recs.sort((a, b) => b.confidence - a.confidence);
+            
+            document.getElementById('recommendationsContainer').innerHTML = recs.map(rec => `
+                <div class="rec-item">
+                    <div class="rec-header">
+                        <div class="rec-symbol">${rec.symbol}</div>
+                        <div class="rec-action ${rec.action.toLowerCase()}">${rec.action}</div>
+                    </div>
+                    <div class="rec-strategy">📊 ${rec.strategy}</div>
+                    <div class="rec-reason">${rec.reasons}</div>
+                    
+                    <div class="rec-signals">
+                        <div class="rec-signal-item">
+                            <span class="rec-signal-label">RSI</span>
+                            <span class="rec-signal-value ${rec.signals.rsiSignal === 'Bullish' ? 'bullish' : rec.signals.rsiSignal === 'Bearish' ? 'bearish' : 'neutral'}">
+                                ${rec.signals.rsi}
+                            </span>
+                        </div>
+                        <div class="rec-signal-item">
+                            <span class="rec-signal-label">BB Position</span>
+                            <span class="rec-signal-value ${rec.signals.bbSignal === 'Bullish' ? 'bullish' : rec.signals.bbSignal === 'Bearish' ? 'bearish' : 'neutral'}">
+                                ${rec.signals.bb}
+                            </span>
+                        </div>
+                        <div class="rec-signal-item">
+                            <span class="rec-signal-label">Ichimoku</span>
+                            <span class="rec-signal-value ${rec.signals.ichimokuSignal === 'Bullish' ? 'bullish' : rec.signals.ichimokuSignal === 'Bearish' ? 'bearish' : 'neutral'}">
+                                ${rec.signals.ichimoku}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="rec-metrics">
+                        <div class="rec-metric">Entry: <strong>₹${rec.entry}</strong></div>
+                        <div class="rec-metric">Target: <strong style="color: #00ff88">₹${rec.target}</strong></div>
+                        <div class="rec-metric">Stop Loss: <strong style="color: #ff3366">₹${rec.stopLoss}</strong></div>
+                        <div class="rec-metric">Risk/Reward: <strong>${
+                            ((parseFloat(rec.target) - parseFloat(rec.entry)) / 
+                             (parseFloat(rec.entry) - parseFloat(rec.stopLoss))).toFixed(2)
+                        }:1</strong></div>
+                    </div>
+                    
+                    <div class="confidence-container">
+                        <div class="confidence-label">
+                            <span>Confidence Score</span>
+                            <span><strong>${rec.confidence}%</strong></span>
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${rec.confidence}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update prices
+        function updatePrices() {
+            stocks.forEach(stock => {
+                const data = stockPrices[stock.symbol];
+                const change = (Math.random() - 0.5) * stock.price * 0.005;
+                data.current += change;
+                data.change += change;
+                
+                // Update each timeframe
+                Object.keys(data.history).forEach(timeframe => {
+                    const interval = timeframe === '1min' ? 60000 :
+                                    timeframe === '5min' ? 300000 :
+                                    timeframe === '15min' ? 900000 : 3600000;
+                    
+                    data.history[timeframe].push({
+                        time: Date.now(),
+                        price: data.current
+                    });
+                    
+                    // Keep last 100 points
+                    if (data.history[timeframe].length > 100) {
+                        data.history[timeframe].shift();
+                    }
+                });
+            });
+            
+            renderWatchlist();
+            updateChart();
+            updateIndicators();
+        }
+
+        // Update Nifty
+        function updateNifty() {
+            const current = parseFloat(document.getElementById('niftyPrice').textContent.replace(',', ''));
+            const change = (Math.random() - 0.5) * 50;
+            const newValue = (current + change).toFixed(2);
+            document.getElementById('niftyPrice').textContent = parseFloat(newValue).toLocaleString('en-IN');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            renderWatchlist();
+            updateChart();
+            updateIndicators();
+            renderRecommendations();
+            updateTime();
+            
+            // Timeframe button handlers
+            document.querySelectorAll('.timeframe-buttons .btn').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    // Remove active from all buttons
+                    document.querySelectorAll('.timeframe-buttons .btn').forEach(b => 
+                        b.classList.remove('active')
+                    );
+                    // Add active to clicked button
+                    btn.classList.add('active');
+                    
+                    // Update selected timeframe
+                    const timeframes = ['1min', '5min', '15min', '1hour'];
+                    selectedTimeframe = timeframes[index];
+                    
+                    // Update chart and indicators
+                    updateChart();
+                    updateIndicators();
+                    renderRecommendations();
+                });
+            });
+            
+            // Update every 2 seconds
+            setInterval(updatePrices, 2000);
+            setInterval(updateTime, 1000);
+            setInterval(renderRecommendations, 15000);
+            setInterval(updateNifty, 3000);
+        });
+
+        // Make selectStock global
+        window.selectStock = selectStock;
+    </script>
+</body>
+</html>

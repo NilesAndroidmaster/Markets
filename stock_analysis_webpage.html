@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Analytics Pro - NSE/BSE Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        .search-section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .search-controls {
+            display: grid;
+            grid-template-columns: 200px 1fr 180px;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        select, input {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-analyze {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-analyze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-analyze:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .stat-change {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .positive {
+            color: #10b981;
+        }
+
+        .negative {
+            color: #ef4444;
+        }
+
+        .chart-section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .chart-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .chart-container {
+            height: 400px;
+            position: relative;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 14px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(102, 126, 234, 0.2);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .no-data-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        /* Trading Range Styles */
+        .trading-range-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .range-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .range-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .range-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .range-icon {
+            font-size: 32px;
+        }
+
+        .range-period {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .range-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .range-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .range-label {
+            font-size: 13px;
+            color: #666;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .range-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .range-percentage {
+            text-align: center;
+            padding: 12px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        /* Target Analysis Styles */
+        .current-price-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .current-price-label {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .current-price-value {
+            font-size: 48px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .targets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .target-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .target-section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .target-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .target-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .target-item:hover {
+            transform: translateX(5px);
+        }
+
+        .target-item.resistance {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.1), rgba(239, 68, 68, 0.05));
+            border-left: 4px solid #ef4444;
+        }
+
+        .target-item.support {
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));
+            border-left: 4px solid #10b981;
+        }
+
+        .target-item.pivot {
+            background: linear-gradient(90deg, rgba(102, 126, 234, 0.15), rgba(102, 126, 234, 0.05));
+            border-left: 4px solid #667eea;
+            font-weight: 700;
+        }
+
+        .target-item.bullish {
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.05));
+            border-left: 4px solid #10b981;
+        }
+
+        .target-item.moderate {
+            background: linear-gradient(90deg, rgba(34, 197, 94, 0.1), rgba(34, 197, 94, 0.05));
+            border-left: 4px solid #22c55e;
+        }
+
+        .target-item.stoploss {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.05));
+            border-left: 4px solid #ef4444;
+        }
+
+        .target-item.volatility {
+            background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), rgba(251, 191, 36, 0.05));
+            border-left: 4px solid #fbbf24;
+        }
+
+        .target-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .target-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .search-controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 32px;
+            }
+
+            .trading-range-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .targets-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .current-price-value {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 Stock Analytics Pro</h1>
+            <p>Comprehensive analysis of NSE & BSE stocks with 10-year historical data</p>
+        </div>
+
+        <!-- Search Section -->
+        <div class="search-section">
+            <div class="search-controls">
+                <div class="form-group">
+                    <label for="exchange">Exchange</label>
+                    <select id="exchange">
+                        <option value="NSE">NSE</option>
+                        <option value="BSE">BSE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="stockSymbol">Stock Symbol</label>
+                    <input type="text" id="stockSymbol" placeholder="Search stock symbol or name..." list="stockList">
+                    <datalist id="stockList">
+                        <!-- Nifty 50 Stocks -->
+                        <option value="ADANIENT">Adani Enterprises</option>
+                        <option value="ADANIPORTS">Adani Ports</option>
+                        <option value="APOLLOHOSP">Apollo Hospitals</option>
+                        <option value="ASIANPAINT">Asian Paints</option>
+                        <option value="AXISBANK">Axis Bank</option>
+                        <option value="BAJAJ-AUTO">Bajaj Auto</option>
+                        <option value="BAJAJFINSV">Bajaj Finserv</option>
+                        <option value="BAJFINANCE">Bajaj Finance</option>
+                        <option value="BHARTIARTL">Bharti Airtel</option>
+                        <option value="BPCL">Bharat Petroleum</option>
+                        <option value="BRITANNIA">Britannia Industries</option>
+                        <option value="CIPLA">Cipla</option>
+                        <option value="COALINDIA">Coal India</option>
+                        <option value="DIVISLAB">Divi's Laboratories</option>
+                        <option value="DRREDDY">Dr. Reddy's Labs</option>
+                        <option value="EICHERMOT">Eicher Motors</option>
+                        <option value="GRASIM">Grasim Industries</option>
+                        <option value="HCLTECH">HCL Technologies</option>
+                        <option value="HDFC">HDFC</option>
+                        <option value="HDFCBANK">HDFC Bank</option>
+                        <option value="HDFCLIFE">HDFC Life Insurance</option>
+                        <option value="HEROMOTOCO">Hero MotoCorp</option>
+                        <option value="HINDALCO">Hindalco Industries</option>
+                        <option value="HINDUNILVR">Hindustan Unilever</option>
+                        <option value="ICICIBANK">ICICI Bank</option>
+                        <option value="INDUSINDBK">IndusInd Bank</option>
+                        <option value="INFY">Infosys</option>
+                        <option value="ITC">ITC</option>
+                        <option value="JSWSTEEL">JSW Steel</option>
+                        <option value="KOTAKBANK">Kotak Mahindra Bank</option>
+                        <option value="LT">Larsen & Toubro</option>
+                        <option value="M&M">Mahindra & Mahindra</option>
+                        <option value="MARUTI">Maruti Suzuki</option>
+                        <option value="NESTLEIND">Nestle India</option>
+                        <option value="NTPC">NTPC</option>
+                        <option value="ONGC">Oil & Natural Gas Corp</option>
+                        <option value="POWERGRID">Power Grid Corp</option>
+                        <option value="RELIANCE">Reliance Industries</option>
+                        <option value="SBILIFE">SBI Life Insurance</option>
+                        <option value="SBIN">State Bank of India</option>
+                        <option value="SUNPHARMA">Sun Pharmaceutical</option>
+                        <option value="TATAMOTORS">Tata Motors</option>
+                        <option value="TATASTEEL">Tata Steel</option>
+                        <option value="TCS">Tata Consultancy Services</option>
+                        <option value="TECHM">Tech Mahindra</option>
+                        <option value="TITAN">Titan Company</option>
+                        <option value="ULTRACEMCO">UltraTech Cement</option>
+                        <option value="UPL">UPL</option>
+                        <option value="WIPRO">Wipro</option>
+                        
+                        <!-- Other Major Stocks -->
+                        <option value="ACC">ACC Cement</option>
+                        <option value="ADANIGREEN">Adani Green Energy</option>
+                        <option value="ADANIPOWER">Adani Power</option>
+                        <option value="AIAENG">AIA Engineering</option>
+                        <option value="AJANTPHARM">Ajanta Pharma</option>
+                        <option value="ALKEM">Alkem Laboratories</option>
+                        <option value="AMARAJABAT">Amara Raja Batteries</option>
+                        <option value="AMBUJACEM">Ambuja Cements</option>
+                        <option value="APOLLOTYRE">Apollo Tyres</option>
+                        <option value="ASHOKLEY">Ashok Leyland</option>
+                        <option value="ASTRAL">Astral Poly Technik</option>
+                        <option value="ATUL">Atul Ltd</option>
+                        <option value="AUBANK">AU Small Finance Bank</option>
+                        <option value="AUROPHARMA">Aurobindo Pharma</option>
+                        <option value="BALKRISIND">Balkrishna Industries</option>
+                        <option value="BANDHANBNK">Bandhan Bank</option>
+                        <option value="BANKBARODA">Bank of Baroda</option>
+                        <option value="BATAINDIA">Bata India</option>
+                        <option value="BEL">Bharat Electronics</option>
+                        <option value="BERGEPAINT">Berger Paints</option>
+                        <option value="BHARATFORG">Bharat Forge</option>
+                        <option value="BIOCON">Biocon</option>
+                        <option value="BOSCHLTD">Bosch</option>
+                        <option value="CADILAHC">Cadila Healthcare</option>
+                        <option value="CANBK">Canara Bank</option>
+                        <option value="CHOLAFIN">Cholamandalam Investment</option>
+                        <option value="COLPAL">Colgate-Palmolive</option>
+                        <option value="CONCOR">Container Corporation</option>
+                        <option value="COROMANDEL">Coromandel International</option>
+                        <option value="CUMMINSIND">Cummins India</option>
+                        <option value="DABUR">Dabur India</option>
+                        <option value="DEEPAKNTR">Deepak Nitrite</option>
+                        <option value="DELTACORP">Delta Corp</option>
+                        <option value="DLF">DLF</option>
+                        <option value="ESCORTS">Escorts</option>
+                        <option value="EXIDEIND">Exide Industries</option>
+                        <option value="FEDERALBNK">Federal Bank</option>
+                        <option value="GAIL">GAIL India</option>
+                        <option value="GLENMARK">Glenmark Pharma</option>
+                        <option value="GMRINFRA">GMR Infrastructure</option>
+                        <option value="GODREJCP">Godrej Consumer</option>
+                        <option value="GODREJPROP">Godrej Properties</option>
+                        <option value="GRANULES">Granules India</option>
+                        <option value="GUJGASLTD">Gujarat Gas</option>
+                        <option value="HAVELLS">Havells India</option>
+                        <option value="HDFCAMC">HDFC Asset Management</option>
+                        <option value="HINDPETRO">Hindustan Petroleum</option>
+                        <option value="HINDUNILVR">Hindustan Unilever</option>
+                        <option value="IBULHSGFIN">Indiabulls Housing Finance</option>
+                        <option value="ICICIPRULI">ICICI Prudential Life</option>
+                        <option value="IDFCFIRSTB">IDFC First Bank</option>
+                        <option value="IEX">Indian Energy Exchange</option>
+                        <option value="IGL">Indraprastha Gas</option>
+                        <option value="INDHOTEL">Indian Hotels</option>
+                        <option value="INDIACEM">India Cements</option>
+                        <option value="INDIAMART">IndiaMART InterMESH</option>
+                        <option value="INDIANB">Indian Bank</option>
+                        <option value="INDIGO">InterGlobe Aviation</option>
+                        <option value="IOC">Indian Oil Corporation</option>
+                        <option value="IRCTC">Indian Railway Catering</option>
+                        <option value="JINDALSTEL">Jindal Steel & Power</option>
+                        <option value="JUBLFOOD">Jubilant FoodWorks</option>
+                        <option value="JYOTHYLAB">Jyothy Labs</option>
+                        <option value="KPRMILL">KPR Mill</option>
+                        <option value="L&TFH">L&T Finance Holdings</option>
+                        <option value="LALPATHLAB">Dr. Lal PathLabs</option>
+                        <option value="LICHSGFIN">LIC Housing Finance</option>
+                        <option value="LICI">Life Insurance Corporation</option>
+                        <option value="LUPIN">Lupin</option>
+                        <option value="MARICO">Marico</option>
+                        <option value="MCDOWELL-N">United Spirits</option>
+                        <option value="METROPOLIS">Metropolis Healthcare</option>
+                        <option value="MFSL">Max Financial Services</option>
+                        <option value="MGL">Mahanagar Gas</option>
+                        <option value="MINDTREE">Mindtree</option>
+                        <option value="MOTHERSON">Motherson Sumi Systems</option>
+                        <option value="MPHASIS">Mphasis</option>
+                        <option value="MRF">MRF</option>
+                        <option value="MUTHOOTFIN">Muthoot Finance</option>
+                        <option value="NATIONALUM">National Aluminium</option>
+                        <option value="NAUKRI">Info Edge (Naukri)</option>
+                        <option value="NMDC">NMDC</option>
+                        <option value="OBEROIRLTY">Oberoi Realty</option>
+                        <option value="OFSS">Oracle Financial Services</option>
+                        <option value="OIL">Oil India</option>
+                        <option value="PAGEIND">Page Industries</option>
+                        <option value="PERSISTENT">Persistent Systems</option>
+                        <option value="PETRONET">Petronet LNG</option>
+                        <option value="PFC">Power Finance Corporation</option>
+                        <option value="PIDILITIND">Pidilite Industries</option>
+                        <option value="PIIND">PI Industries</option>
+                        <option value="PNB">Punjab National Bank</option>
+                        <option value="POLYCAB">Polycab India</option>
+                        <option value="POONAWALLA">Poonawalla Fincorp</option>
+                        <option value="PVR">PVR</option>
+                        <option value="RAIN">Rain Industries</option>
+                        <option value="RAMCOCEM">Ramco Cements</option>
+                        <option value="RBLBANK">RBL Bank</option>
+                        <option value="RECLTD">REC</option>
+                        <option value="RELAXO">Relaxo Footwears</option>
+                        <option value="SAIL">SAIL</option>
+                        <option value="SBICARD">SBI Cards</option>
+                        <option value="SHREECEM">Shree Cement</option>
+                        <option value="SIEMENS">Siemens</option>
+                        <option value="SRF">SRF</option>
+                        <option value="STAR">Sterlite Technologies</option>
+                        <option value="SUMICHEM">Sumitomo Chemical India</option>
+                        <option value="SUNDARMFIN">Sundaram Finance</option>
+                        <option value="SUNDRMFAST">Sundram Fasteners</option>
+                        <option value="SUNTV">Sun TV Network</option>
+                        <option value="SYNGENE">Syngene International</option>
+                        <option value="TATACOMM">Tata Communications</option>
+                        <option value="TATACONSUM">Tata Consumer Products</option>
+                        <option value="TATAELXSI">Tata Elxsi</option>
+                        <option value="TATAPOWER">Tata Power</option>
+                        <option value="TATACHEM">Tata Chemicals</option>
+                        <option value="TVSMOTOR">TVS Motor</option>
+                        <option value="TORNTPHARM">Torrent Pharma</option>
+                        <option value="TRENT">Trent</option>
+                        <option value="TTKPRESTIG">TTK Prestige</option>
+                        <option value="UNIONBANK">Union Bank of India</option>
+                        <option value="VEDL">Vedanta</option>
+                        <option value="VOLTAS">Voltas</option>
+                        <option value="WHIRLPOOL">Whirlpool of India</option>
+                        <option value="YESBANK">Yes Bank</option>
+                        <option value="ZEEL">Zee Entertainment</option>
+                        <option value="ZOMATO">Zomato</option>
+                        <option value="ZYDUSLIFE">Zydus Lifesciences</option>
+                    </datalist>
+                </div>
+                <button class="btn-analyze" id="analyzeBtn">Analyze Stock</button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" style="display: none;">
+            <div class="search-section loading">
+                <div class="spinner"></div>
+                <div>Analyzing stock data...</div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div id="statsSection" style="display: none;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Average Price</div>
+                    <div class="stat-value" id="avgPrice">₹0.00</div>
+                    <div class="stat-change" id="avgChange">Over 10 years</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Variance</div>
+                    <div class="stat-value" id="variance">0.00</div>
+                    <div class="stat-change">Price volatility</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Standard Deviation</div>
+                    <div class="stat-value" id="stdDev">₹0.00</div>
+                    <div class="stat-change">Risk measure</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Overall Gain</div>
+                    <div class="stat-value" id="overallGain">0%</div>
+                    <div class="stat-change" id="gainPeriod">10-year return</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trading Range Section -->
+        <div id="tradingRangeSection" class="chart-section" style="display: none;">
+            <div class="chart-title">📊 Trading Range Analysis</div>
+            <div class="trading-range-grid">
+                <div class="range-card">
+                    <div class="range-header">
+                        <div class="range-icon">📅</div>
+                        <div class="range-period">Daily Range</div>
+                    </div>
+                    <div class="range-stats">
+                        <div class="range-stat">
+                            <span class="range-label">Average</span>
+                            <span class="range-value" id="dailyAvgRange">₹0.00</span>
+                        </div>
+                        <div class="range-stat">
+                            <span class="range-label">Minimum</span>
+                            <span class="range-value" id="dailyMinRange">₹0.00</span>
+                        </div>
+                        <div class="range-stat">
+                            <span class="range-label">Maximum</span>
+                            <span class="range-value" id="dailyMaxRange">₹0.00</span>
+                        </div>
+                    </div>
+                    <div class="range-percentage" id="dailyPercentage">0.00%</div>
+                </div>
+
+                <div class="range-card">
+                    <div class="range-header">
+                        <div class="range-icon">📆</div>
+                        <div class="range-period">Weekly Range</div>
+                    </div>
+                    <div class="range-stats">
+                        <div class="range-stat">
+                            <span class="range-label">Average</span>
+                            <span class="range-value" id="weeklyAvgRange">₹0.00</span>
+                        </div>
+                        <div class="range-stat">
+                            <span class="range-label">Minimum</span>
+                            <span class="range-value" id="weeklyMinRange">₹0.00</span>
+                        </div>
+                        <div class="range-stat">
+                            <span class="range-label">Maximum</span>
+                            <span class="range-value" id="weeklyMaxRange">₹0.00</span>
+                        </div>
+                    </div>
+                    <div class="range-percentage" id="weeklyPercentage">0.00%</div>
+                </div>
+
+                <div class="range-card">
+                    <div class="range-header">
+                        <div class="range-icon">🗓️</div>
+                        <div class="range-period">Monthly Range</div>
+                    </div>
+                    <div class="range-stats">
+                        <div class="range-stat">
+                            <span class="range-label">Average</span>
+                            <span class="range-value" id="monthlyAvgRange">₹0.00</span>
+                        </div>
+                        <div class="range-stat">
+                            <span class="range-label">Minimum</span>
+                            <span class="range-value" id="monthlyMinRange">₹0.00</span>
+                        </div>
+                        <div class="range-stat">
+                            <span class="range-label">Maximum</span>
+                            <span class="range-value" id="monthlyMaxRange">₹0.00</span>
+                        </div>
+                    </div>
+                    <div class="range-percentage" id="monthlyPercentage">0.00%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trading Range Chart -->
+        <div id="rangeChartSection" class="chart-section" style="display: none;">
+            <div class="chart-title">📊 Trading Range Comparison</div>
+            <div class="chart-container">
+                <canvas id="rangeComparisonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Target Analysis Section -->
+        <div id="targetSection" class="chart-section" style="display: none;">
+            <div class="chart-title">🎯 Intraday Targets & Price Levels</div>
+            
+            <!-- Current Price -->
+            <div class="current-price-card">
+                <div class="current-price-label">Current Price</div>
+                <div class="current-price-value" id="currentPrice">₹0.00</div>
+            </div>
+
+            <!-- Targets Grid -->
+            <div class="targets-grid">
+                <!-- Standard Pivot Points -->
+                <div class="target-section">
+                    <div class="target-section-title">📊 Standard Pivot Points</div>
+                    <div class="target-list">
+                        <div class="target-item resistance">
+                            <span class="target-label">Upper Target 2 (R2)</span>
+                            <span class="target-value" id="r2">₹0.00</span>
+                        </div>
+                        <div class="target-item resistance">
+                            <span class="target-label">Upper Target 1 (R1)</span>
+                            <span class="target-value" id="r1">₹0.00</span>
+                        </div>
+                        <div class="target-item pivot">
+                            <span class="target-label">PIVOT POINT</span>
+                            <span class="target-value" id="pivot">₹0.00</span>
+                        </div>
+                        <div class="target-item support">
+                            <span class="target-label">Lower Target 1 (S1)</span>
+                            <span class="target-value" id="s1">₹0.00</span>
+                        </div>
+                        <div class="target-item support">
+                            <span class="target-label">Lower Target 2 (S2)</span>
+                            <span class="target-value" id="s2">₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ATR Targets -->
+                <div class="target-section">
+                    <div class="target-section-title">📈 ATR-Based Targets</div>
+                    <div class="target-list">
+                        <div class="target-item bullish">
+                            <span class="target-label">Bullish Target (+2.0 ATR)</span>
+                            <span class="target-value" id="bullishTarget">₹0.00</span>
+                        </div>
+                        <div class="target-item moderate">
+                            <span class="target-label">Moderate Target (+1.0 ATR)</span>
+                            <span class="target-value" id="moderateTarget">₹0.00</span>
+                        </div>
+                        <div class="target-item stoploss">
+                            <span class="target-label">Stop Loss/Support (-1.5 ATR)</span>
+                            <span class="target-value" id="stopLoss">₹0.00</span>
+                        </div>
+                        <div class="target-item volatility">
+                            <span class="target-label">Volatility Index (ATR)</span>
+                            <span class="target-value" id="atrValue">₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Chart -->
+            <div class="chart-container" style="margin-top: 30px;">
+                <canvas id="targetChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Monthly Min/Max Chart -->
+        <div id="minMaxSection" class="chart-section" style="display: none;">
+            <div class="chart-title">📈 Monthly Price Range (Min/Max) - Last 12 Months</div>
+            <div class="chart-container">
+                <canvas id="minMaxChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Monthly Gains Chart -->
+        <div id="gainsSection" class="chart-section" style="display: none;">
+            <div class="chart-title">💰 Monthly Gains Analysis - 10 Years</div>
+            <div class="chart-container">
+                <canvas id="gainsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Yearly Performance Table -->
+        <div id="tableSection" class="chart-section" style="display: none;">
+            <div class="chart-title">📊 Detailed Monthly Performance by Year</div>
+            <div class="table-container">
+                <table id="performanceTable">
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th>Jan</th>
+                            <th>Feb</th>
+                            <th>Mar</th>
+                            <th>Apr</th>
+                            <th>May</th>
+                            <th>Jun</th>
+                            <th>Jul</th>
+                            <th>Aug</th>
+                            <th>Sep</th>
+                            <th>Oct</th>
+                            <th>Nov</th>
+                            <th>Dec</th>
+                            <th>Yearly</th>
+                        </tr>
+                    </thead>
+                    <tbody id="performanceTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- No Data State -->
+        <div id="noDataState" style="display: none;">
+            <div class="search-section no-data">
+                <div class="no-data-icon">📊</div>
+                <h2>Select a stock to begin analysis</h2>
+                <p>Enter a stock symbol and click "Analyze Stock" to view comprehensive data</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Stock data generator (simulates historical data)
+        class StockDataGenerator {
+            constructor(symbol, basePrice) {
+                this.symbol = symbol;
+                this.basePrice = basePrice;
+            }
+
+            generateHistoricalData(years = 10) {
+                const data = [];
+                const currentDate = new Date();
+                const startDate = new Date(currentDate.getFullYear() - years, 0, 1);
+                
+                let price = this.basePrice;
+                const monthlyData = {};
+                
+                // Generate monthly data for each year
+                for (let year = startDate.getFullYear(); year <= currentDate.getFullYear(); year++) {
+                    monthlyData[year] = {};
+                    
+                    for (let month = 0; month < 12; month++) {
+                        // Skip future months
+                        if (year === currentDate.getFullYear() && month > currentDate.getMonth()) {
+                            break;
+                        }
+                        
+                        const daysInMonth = new Date(year, month + 1, 0).getDate();
+                        const monthPrices = [];
+                        
+                        // Generate daily prices for the month
+                        for (let day = 1; day <= daysInMonth; day++) {
+                            // Random walk with slight upward bias
+                            const dailyChange = (Math.random() - 0.48) * price * 0.02;
+                            price = Math.max(price + dailyChange, price * 0.5);
+                            
+                            monthPrices.push({
+                                date: new Date(year, month, day),
+                                price: price
+                            });
+                        }
+                        
+                        const monthName = new Date(year, month).toLocaleString('default', { month: 'short' });
+                        
+                        monthlyData[year][monthName] = {
+                            prices: monthPrices,
+                            min: Math.min(...monthPrices.map(p => p.price)),
+                            max: Math.max(...monthPrices.map(p => p.price)),
+                            open: monthPrices[0].price,
+                            close: monthPrices[monthPrices.length - 1].price,
+                            avg: monthPrices.reduce((sum, p) => sum + p.price, 0) / monthPrices.length
+                        };
+                        
+                        data.push(...monthPrices);
+                    }
+                }
+                
+                return { allData: data, monthlyData };
+            }
+
+            calculateStatistics(data) {
+                const prices = data.map(d => d.price);
+                
+                // Average
+                const avg = prices.reduce((sum, p) => sum + p, 0) / prices.length;
+                
+                // Variance
+                const squaredDiffs = prices.map(p => Math.pow(p - avg, 2));
+                const variance = squaredDiffs.reduce((sum, d) => sum + d, 0) / prices.length;
+                
+                // Standard Deviation
+                const stdDev = Math.sqrt(variance);
+                
+                // Overall gain
+                const firstPrice = prices[0];
+                const lastPrice = prices[prices.length - 1];
+                const overallGain = ((lastPrice - firstPrice) / firstPrice) * 100;
+                
+                return {
+                    avg,
+                    variance,
+                    stdDev,
+                    overallGain,
+                    min: Math.min(...prices),
+                    max: Math.max(...prices)
+                };
+            }
+
+            calculateMonthlyGains(monthlyData) {
+                const gains = {};
+                
+                for (const year in monthlyData) {
+                    gains[year] = {};
+                    
+                    for (const month in monthlyData[year]) {
+                        const monthData = monthlyData[year][month];
+                        const gain = ((monthData.close - monthData.open) / monthData.open) * 100;
+                        gains[year][month] = gain;
+                    }
+                }
+                
+                return gains;
+            }
+
+            calculateTradingRanges(allData, monthlyData) {
+                // Daily ranges
+                const dailyRanges = [];
+                for (let i = 0; i < allData.length; i++) {
+                    // Calculate high-low for each day (simulate intraday range)
+                    const price = allData[i].price;
+                    const dailyHigh = price * (1 + Math.random() * 0.02);
+                    const dailyLow = price * (1 - Math.random() * 0.02);
+                    dailyRanges.push(dailyHigh - dailyLow);
+                }
+
+                const dailyAvg = dailyRanges.reduce((sum, r) => sum + r, 0) / dailyRanges.length;
+                const dailyMin = Math.min(...dailyRanges);
+                const dailyMax = Math.max(...dailyRanges);
+
+                // Weekly ranges
+                const weeklyRanges = [];
+                for (let i = 0; i < allData.length; i += 7) {
+                    const weekData = allData.slice(i, Math.min(i + 7, allData.length));
+                    if (weekData.length > 0) {
+                        const weekPrices = weekData.map(d => d.price);
+                        const weekHigh = Math.max(...weekPrices);
+                        const weekLow = Math.min(...weekPrices);
+                        weeklyRanges.push(weekHigh - weekLow);
+                    }
+                }
+
+                const weeklyAvg = weeklyRanges.reduce((sum, r) => sum + r, 0) / weeklyRanges.length;
+                const weeklyMin = Math.min(...weeklyRanges);
+                const weeklyMax = Math.max(...weeklyRanges);
+
+                // Monthly ranges
+                const monthlyRanges = [];
+                for (const year in monthlyData) {
+                    for (const month in monthlyData[year]) {
+                        const range = monthlyData[year][month].max - monthlyData[year][month].min;
+                        monthlyRanges.push(range);
+                    }
+                }
+
+                const monthlyAvg = monthlyRanges.reduce((sum, r) => sum + r, 0) / monthlyRanges.length;
+                const monthlyMin = Math.min(...monthlyRanges);
+                const monthlyMax = Math.max(...monthlyRanges);
+
+                // Calculate average price for percentage calculation
+                const avgPrice = allData.reduce((sum, d) => sum + d.price, 0) / allData.length;
+
+                return {
+                    daily: {
+                        avg: dailyAvg,
+                        min: dailyMin,
+                        max: dailyMax,
+                        percentage: (dailyAvg / avgPrice) * 100
+                    },
+                    weekly: {
+                        avg: weeklyAvg,
+                        min: weeklyMin,
+                        max: weeklyMax,
+                        percentage: (weeklyAvg / avgPrice) * 100
+                    },
+                    monthly: {
+                        avg: monthlyAvg,
+                        min: monthlyMin,
+                        max: monthlyMax,
+                        percentage: (monthlyAvg / avgPrice) * 100
+                    }
+                };
+            }
+
+            calculateTargets(allData) {
+                // Get previous day data (second last)
+                const prev = allData[allData.length - 2];
+                const current = allData[allData.length - 1];
+                
+                // Simulate high/low for previous day
+                const prevHigh = prev.price * (1 + Math.random() * 0.015);
+                const prevLow = prev.price * (1 - Math.random() * 0.015);
+                const prevClose = prev.price;
+                
+                // --- PIVOT POINTS ---
+                const pivot = (prevHigh + prevLow + prevClose) / 3;
+                const r1 = (2 * pivot) - prevLow;
+                const r2 = pivot + (prevHigh - prevLow);
+                const s1 = (2 * pivot) - prevHigh;
+                const s2 = pivot - (prevHigh - prevLow);
+                
+                // --- ATR CALCULATION ---
+                // Calculate True Range for last 14 days
+                const trueRanges = [];
+                for (let i = 1; i < Math.min(15, allData.length); i++) {
+                    const idx = allData.length - 1 - i;
+                    const high = allData[idx].price * (1 + Math.random() * 0.015);
+                    const low = allData[idx].price * (1 - Math.random() * 0.015);
+                    const prevClose = allData[idx - 1] ? allData[idx - 1].price : allData[idx].price;
+                    
+                    const tr = Math.max(
+                        high - low,
+                        Math.abs(high - prevClose),
+                        Math.abs(low - prevClose)
+                    );
+                    
+                    trueRanges.push(tr);
+                }
+                
+                const atr = trueRanges.reduce((sum, tr) => sum + tr, 0) / trueRanges.length;
+                const currentPrice = current.price;
+                
+                // --- ATR-BASED TARGETS ---
+                const bullishTarget = currentPrice + (2 * atr);
+                const moderateTarget = currentPrice + atr;
+                const stopLoss = currentPrice - (1.5 * atr);
+                
+                return {
+                    currentPrice,
+                    pivot: {
+                        pivot,
+                        r1,
+                        r2,
+                        s1,
+                        s2
+                    },
+                    atr: {
+                        value: atr,
+                        bullishTarget,
+                        moderateTarget,
+                        stopLoss
+                    }
+                };
+            }
+        }
+
+        // Stock base prices (approximate current market prices)
+        const stockBasePrices = {
+            // Nifty 50
+            'ADANIENT': 2850,
+            'ADANIPORTS': 785,
+            'APOLLOHOSP': 5100,
+            'ASIANPAINT': 3200,
+            'AXISBANK': 950,
+            'BAJAJ-AUTO': 5200,
+            'BAJAJFINSV': 1580,
+            'BAJFINANCE': 6850,
+            'BHARTIARTL': 1150,
+            'BPCL': 390,
+            'BRITANNIA': 4800,
+            'CIPLA': 1150,
+            'COALINDIA': 280,
+            'DIVISLAB': 3650,
+            'DRREDDY': 5200,
+            'EICHERMOT': 3850,
+            'GRASIM': 1950,
+            'HCLTECH': 1280,
+            'HDFC': 2750,
+            'HDFCBANK': 1580,
+            'HDFCLIFE': 650,
+            'HEROMOTOCO': 3200,
+            'HINDALCO': 485,
+            'HINDUNILVR': 2380,
+            'ICICIBANK': 985,
+            'INDUSINDBK': 1420,
+            'INFY': 1420,
+            'ITC': 425,
+            'JSWSTEEL': 785,
+            'KOTAKBANK': 1750,
+            'LT': 3450,
+            'M&M': 1650,
+            'MARUTI': 10500,
+            'NESTLEIND': 22500,
+            'NTPC': 235,
+            'ONGC': 185,
+            'POWERGRID': 220,
+            'RELIANCE': 2450,
+            'SBILIFE': 1420,
+            'SBIN': 625,
+            'SUNPHARMA': 1120,
+            'TATAMOTORS': 625,
+            'TATASTEEL': 128,
+            'TCS': 3650,
+            'TECHM': 1180,
+            'TITAN': 3350,
+            'ULTRACEMCO': 8850,
+            'UPL': 685,
+            'WIPRO': 415,
+            
+            // Other Major Stocks
+            'ACC': 2150,
+            'ADANIGREEN': 1285,
+            'ADANIPOWER': 385,
+            'AIAENG': 3650,
+            'AJANTPHARM': 1850,
+            'ALKEM': 3650,
+            'AMARAJABAT': 685,
+            'AMBUJACEM': 485,
+            'APOLLOTYRE': 385,
+            'ASHOKLEY': 165,
+            'ASTRAL': 1850,
+            'ATUL': 6850,
+            'AUBANK': 685,
+            'AUROPHARMA': 785,
+            'BALKRISIND': 2450,
+            'BANDHANBNK': 265,
+            'BANKBARODA': 185,
+            'BATAINDIA': 1580,
+            'BEL': 185,
+            'BERGEPAINT': 685,
+            'BHARATFORG': 1180,
+            'BIOCON': 285,
+            'BOSCHLTD': 18500,
+            'CADILAHC': 485,
+            'CANBK': 385,
+            'CHOLAFIN': 1180,
+            'COLPAL': 1850,
+            'CONCOR': 785,
+            'COROMANDEL': 1180,
+            'CUMMINSIND': 1850,
+            'DABUR': 585,
+            'DEEPAKNTR': 2150,
+            'DELTACORP': 185,
+            'DLF': 685,
+            'ESCORTS': 3200,
+            'EXIDEIND': 285,
+            'FEDERALBNK': 145,
+            'GAIL': 185,
+            'GLENMARK': 785,
+            'GMRINFRA': 68,
+            'GODREJCP': 1085,
+            'GODREJPROP': 1850,
+            'GRANULES': 385,
+            'GUJGASLTD': 685,
+            'HAVELLS': 1420,
+            'HDFCAMC': 2850,
+            'HINDPETRO': 285,
+            'IBULHSGFIN': 185,
+            'ICICIPRULI': 585,
+            'IDFCFIRSTB': 85,
+            'IEX': 165,
+            'IGL': 485,
+            'INDHOTEL': 485,
+            'INDIACEM': 285,
+            'INDIAMART': 2850,
+            'INDIANB': 485,
+            'INDIGO': 2850,
+            'IOC': 85,
+            'IRCTC': 785,
+            'JINDALSTEL': 685,
+            'JUBLFOOD': 585,
+            'JYOTHYLAB': 385,
+            'KPRMILL': 785,
+            'L&TFH': 128,
+            'LALPATHLAB': 2450,
+            'LICHSGFIN': 485,
+            'LICI': 885,
+            'LUPIN': 1580,
+            'MARICO': 585,
+            'MCDOWELL-N': 1085,
+            'METROPOLIS': 1850,
+            'MFSL': 985,
+            'MGL': 1180,
+            'MINDTREE': 4850,
+            'MOTHERSON': 78,
+            'MPHASIS': 2450,
+            'MRF': 118500,
+            'MUTHOOTFIN': 1420,
+            'NATIONALUM': 128,
+            'NAUKRI': 5850,
+            'NMDC': 165,
+            'OBEROIRLTY': 1180,
+            'OFSS': 4850,
+            'OIL': 285,
+            'PAGEIND': 38500,
+            'PERSISTENT': 5850,
+            'PETRONET': 285,
+            'PFC': 385,
+            'PIDILITIND': 2850,
+            'PIIND': 3650,
+            'PNB': 78,
+            'POLYCAB': 4850,
+            'POONAWALLA': 385,
+            'PVR': 1850,
+            'RAIN': 185,
+            'RAMCOCEM': 985,
+            'RBLBANK': 265,
+            'RECLTD': 385,
+            'RELAXO': 985,
+            'SAIL': 118,
+            'SBICARD': 885,
+            'SHREECEM': 26500,
+            'SIEMENS': 3850,
+            'SRF': 2450,
+            'STAR': 185,
+            'SUMICHEM': 485,
+            'SUNDARMFIN': 3200,
+            'SUNDRMFAST': 1180,
+            'SUNTV': 685,
+            'SYNGENE': 785,
+            'TATACOMM': 1750,
+            'TATACONSUM': 985,
+            'TATAELXSI': 7850,
+            'TATAPOWER': 285,
+            'TATACHEM': 1085,
+            'TVSMOTOR': 1850,
+            'TORNTPHARM': 2150,
+            'TRENT': 2850,
+            'TTKPRESTIG': 785,
+            'UNIONBANK': 128,
+            'VEDL': 285,
+            'VOLTAS': 985,
+            'WHIRLPOOL': 1580,
+            'YESBANK': 18,
+            'ZEEL': 285,
+            'ZOMATO': 185,
+            'ZYDUSLIFE': 685
+        };
+
+        let minMaxChart = null;
+        let gainsChart = null;
+        let rangeChart = null;
+        let targetChart = null;
+        let currentStockData = null;
+
+        // Analyze button click
+        document.getElementById('analyzeBtn').addEventListener('click', function() {
+            const exchange = document.getElementById('exchange').value;
+            const symbol = document.getElementById('stockSymbol').value.trim().toUpperCase();
+            
+            if (!symbol) {
+                alert('Please enter a stock symbol');
+                return;
+            }
+            
+            analyzeStock(exchange, symbol);
+        });
+
+        // Enter key support
+        document.getElementById('stockSymbol').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('analyzeBtn').click();
+            }
+        });
+
+        function analyzeStock(exchange, symbol) {
+            // Show loading
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('statsSection').style.display = 'none';
+            document.getElementById('tradingRangeSection').style.display = 'none';
+            document.getElementById('rangeChartSection').style.display = 'none';
+            document.getElementById('targetSection').style.display = 'none';
+            document.getElementById('minMaxSection').style.display = 'none';
+            document.getElementById('gainsSection').style.display = 'none';
+            document.getElementById('tableSection').style.display = 'none';
+            document.getElementById('noDataState').style.display = 'none';
+            
+            // Simulate API delay
+            setTimeout(() => {
+                const basePrice = stockBasePrices[symbol] || 1000 + Math.random() * 2000;
+                const generator = new StockDataGenerator(symbol, basePrice);
+                
+                const { allData, monthlyData } = generator.generateHistoricalData(10);
+                const stats = generator.calculateStatistics(allData);
+                const gains = generator.calculateMonthlyGains(monthlyData);
+                const tradingRanges = generator.calculateTradingRanges(allData, monthlyData);
+                const targets = generator.calculateTargets(allData);
+                
+                currentStockData = { allData, monthlyData, stats, gains, tradingRanges, targets, symbol, exchange };
+                
+                // Update UI
+                updateStatistics(stats);
+                updateTradingRanges(tradingRanges);
+                updateTargets(targets);
+                renderRangeComparisonChart(tradingRanges);
+                renderTargetChart(targets);
+                renderMinMaxChart(monthlyData);
+                renderGainsChart(gains);
+                renderPerformanceTable(gains, monthlyData);
+                
+                // Hide loading, show results
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('statsSection').style.display = 'block';
+                document.getElementById('tradingRangeSection').style.display = 'block';
+                document.getElementById('rangeChartSection').style.display = 'block';
+                document.getElementById('targetSection').style.display = 'block';
+                document.getElementById('minMaxSection').style.display = 'block';
+                document.getElementById('gainsSection').style.display = 'block';
+                document.getElementById('tableSection').style.display = 'block';
+            }, 1000);
+        }
+
+        function updateStatistics(stats) {
+            document.getElementById('avgPrice').textContent = '₹' + stats.avg.toFixed(2);
+            document.getElementById('variance').textContent = stats.variance.toFixed(2);
+            document.getElementById('stdDev').textContent = '₹' + stats.stdDev.toFixed(2);
+            
+            const gainElement = document.getElementById('overallGain');
+            gainElement.textContent = stats.overallGain.toFixed(2) + '%';
+            gainElement.className = 'stat-value ' + (stats.overallGain >= 0 ? 'positive' : 'negative');
+        }
+
+        function updateTradingRanges(ranges) {
+            // Daily range
+            document.getElementById('dailyAvgRange').textContent = '₹' + ranges.daily.avg.toFixed(2);
+            document.getElementById('dailyMinRange').textContent = '₹' + ranges.daily.min.toFixed(2);
+            document.getElementById('dailyMaxRange').textContent = '₹' + ranges.daily.max.toFixed(2);
+            document.getElementById('dailyPercentage').textContent = 
+                'Average: ' + ranges.daily.percentage.toFixed(2) + '% of price';
+
+            // Weekly range
+            document.getElementById('weeklyAvgRange').textContent = '₹' + ranges.weekly.avg.toFixed(2);
+            document.getElementById('weeklyMinRange').textContent = '₹' + ranges.weekly.min.toFixed(2);
+            document.getElementById('weeklyMaxRange').textContent = '₹' + ranges.weekly.max.toFixed(2);
+            document.getElementById('weeklyPercentage').textContent = 
+                'Average: ' + ranges.weekly.percentage.toFixed(2) + '% of price';
+
+            // Monthly range
+            document.getElementById('monthlyAvgRange').textContent = '₹' + ranges.monthly.avg.toFixed(2);
+            document.getElementById('monthlyMinRange').textContent = '₹' + ranges.monthly.min.toFixed(2);
+            document.getElementById('monthlyMaxRange').textContent = '₹' + ranges.monthly.max.toFixed(2);
+            document.getElementById('monthlyPercentage').textContent = 
+                'Average: ' + ranges.monthly.percentage.toFixed(2) + '% of price';
+        }
+
+        function updateTargets(targets) {
+            // Current Price
+            document.getElementById('currentPrice').textContent = '₹' + targets.currentPrice.toFixed(2);
+            
+            // Pivot Points
+            document.getElementById('r2').textContent = '₹' + targets.pivot.r2.toFixed(2);
+            document.getElementById('r1').textContent = '₹' + targets.pivot.r1.toFixed(2);
+            document.getElementById('pivot').textContent = '₹' + targets.pivot.pivot.toFixed(2);
+            document.getElementById('s1').textContent = '₹' + targets.pivot.s1.toFixed(2);
+            document.getElementById('s2').textContent = '₹' + targets.pivot.s2.toFixed(2);
+            
+            // ATR Targets
+            document.getElementById('bullishTarget').textContent = '₹' + targets.atr.bullishTarget.toFixed(2);
+            document.getElementById('moderateTarget').textContent = '₹' + targets.atr.moderateTarget.toFixed(2);
+            document.getElementById('stopLoss').textContent = '₹' + targets.atr.stopLoss.toFixed(2);
+            document.getElementById('atrValue').textContent = '₹' + targets.atr.value.toFixed(2);
+        }
+
+        function renderTargetChart(targets) {
+            if (targetChart) {
+                targetChart.destroy();
+            }
+
+            const ctx = document.getElementById('targetChart').getContext('2d');
+            
+            // Prepare data
+            const currentPrice = targets.currentPrice;
+            const labels = ['S2', 'S1', 'Pivot', 'R1', 'R2', 'Current', 'Stop Loss', 'Moderate', 'Bullish'];
+            const data = [
+                targets.pivot.s2,
+                targets.pivot.s1,
+                targets.pivot.pivot,
+                targets.pivot.r1,
+                targets.pivot.r2,
+                currentPrice,
+                targets.atr.stopLoss,
+                targets.atr.moderateTarget,
+                targets.atr.bullishTarget
+            ];
+            
+            const colors = data.map((value, idx) => {
+                if (idx === 5) return '#667eea'; // Current price
+                if (idx < 2) return '#10b981'; // S1, S2
+                if (idx < 3) return '#667eea'; // Pivot
+                if (idx < 5) return '#ef4444'; // R1, R2
+                if (idx === 6) return '#ef4444'; // Stop loss
+                return '#22c55e'; // Targets
+            });
+            
+            targetChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Price Levels (₹)',
+                        data: data,
+                        backgroundColor: colors.map(c => c + '80'),
+                        borderColor: colors,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '₹' + context.parsed.x.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderRangeComparisonChart(ranges) {
+            if (rangeChart) {
+                rangeChart.destroy();
+            }
+
+            const ctx = document.getElementById('rangeComparisonChart').getContext('2d');
+            
+            rangeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Daily', 'Weekly', 'Monthly'],
+                    datasets: [
+                        {
+                            label: 'Average Range (₹)',
+                            data: [ranges.daily.avg, ranges.weekly.avg, ranges.monthly.avg],
+                            backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                            borderColor: '#667eea',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Minimum Range (₹)',
+                            data: [ranges.daily.min, ranges.weekly.min, ranges.monthly.min],
+                            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                            borderColor: '#ef4444',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Maximum Range (₹)',
+                            data: [ranges.daily.max, ranges.weekly.max, ranges.monthly.max],
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                            borderColor: '#10b981',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ₹' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMinMaxChart(monthlyData) {
+            const currentYear = new Date().getFullYear();
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            
+            // Get last 12 months of data
+            const last12Months = [];
+            const minPrices = [];
+            const maxPrices = [];
+            const avgPrices = [];
+            
+            for (let i = 11; i >= 0; i--) {
+                const date = new Date();
+                date.setMonth(date.getMonth() - i);
+                const year = date.getFullYear();
+                const month = months[date.getMonth()];
+                
+                if (monthlyData[year] && monthlyData[year][month]) {
+                    last12Months.push(`${month} ${year}`);
+                    minPrices.push(monthlyData[year][month].min);
+                    maxPrices.push(monthlyData[year][month].max);
+                    avgPrices.push(monthlyData[year][month].avg);
+                }
+            }
+            
+            if (minMaxChart) {
+                minMaxChart.destroy();
+            }
+            
+            const ctx = document.getElementById('minMaxChart').getContext('2d');
+            minMaxChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: last12Months,
+                    datasets: [
+                        {
+                            label: 'Maximum',
+                            data: maxPrices,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Average',
+                            data: avgPrices,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4,
+                            borderDash: [5, 5]
+                        },
+                        {
+                            label: 'Minimum',
+                            data: minPrices,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ₹' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderGainsChart(gains) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const years = Object.keys(gains).sort();
+            
+            // Aggregate monthly gains across all years
+            const monthlyAverages = {};
+            months.forEach(month => {
+                const monthGains = [];
+                years.forEach(year => {
+                    if (gains[year][month] !== undefined) {
+                        monthGains.push(gains[year][month]);
+                    }
+                });
+                monthlyAverages[month] = monthGains.length > 0 
+                    ? monthGains.reduce((sum, g) => sum + g, 0) / monthGains.length 
+                    : 0;
+            });
+            
+            const avgGains = months.map(month => monthlyAverages[month]);
+            
+            if (gainsChart) {
+                gainsChart.destroy();
+            }
+            
+            const ctx = document.getElementById('gainsChart').getContext('2d');
+            gainsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Average Monthly Gain (%)',
+                        data: avgGains,
+                        backgroundColor: avgGains.map(g => g >= 0 ? 'rgba(16, 185, 129, 0.7)' : 'rgba(239, 68, 68, 0.7)'),
+                        borderColor: avgGains.map(g => g >= 0 ? '#10b981' : '#ef4444'),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Avg Gain: ' + context.parsed.y.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(1) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderPerformanceTable(gains, monthlyData) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const years = Object.keys(gains).sort().reverse();
+            const tbody = document.getElementById('performanceTableBody');
+            
+            tbody.innerHTML = '';
+            
+            years.forEach(year => {
+                const row = document.createElement('tr');
+                
+                // Year column
+                const yearCell = document.createElement('td');
+                yearCell.innerHTML = `<strong>${year}</strong>`;
+                row.appendChild(yearCell);
+                
+                // Monthly gains
+                let yearlyTotal = 0;
+                let monthsCount = 0;
+                
+                months.forEach(month => {
+                    const cell = document.createElement('td');
+                    const gain = gains[year][month];
+                    
+                    if (gain !== undefined) {
+                        cell.textContent = gain.toFixed(2) + '%';
+                        cell.className = gain >= 0 ? 'positive' : 'negative';
+                        cell.style.fontWeight = '600';
+                        yearlyTotal += gain;
+                        monthsCount++;
+                    } else {
+                        cell.textContent = '-';
+                        cell.style.color = '#ccc';
+                    }
+                    
+                    row.appendChild(cell);
+                });
+                
+                // Yearly total
+                const yearlyCell = document.createElement('td');
+                const yearlyAvg = monthsCount > 0 ? yearlyTotal / monthsCount : 0;
+                yearlyCell.innerHTML = `<strong>${yearlyAvg.toFixed(2)}%</strong>`;
+                yearlyCell.className = yearlyAvg >= 0 ? 'positive' : 'negative';
+                row.appendChild(yearlyCell);
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Show initial state
+        document.getElementById('noDataState').style.display = 'block';
+    </script>
+</body>
+</html>
